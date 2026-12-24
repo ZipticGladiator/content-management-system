@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ASSET_TYPE_KEYS, ASSET_TYPE_LABELS, guessAssetType, type AssetEntry, type AssetItemOption, type AssetTypeKey } from "@/lib/assets";
 import type { AssetInput } from "@/app/assets/actions";
+import { ITEM_KINDS, ITEM_PLATFORM_LABEL, isItemKind } from "@/lib/item-kinds";
 
 type Props = {
   initial: AssetEntry | null;
@@ -50,7 +51,7 @@ export default function AssetDialog({ initial, itemOptions, onClose, onSave, onD
         url,
         type,
         notes,
-        item: kind === "youtube" || kind === "tiktok" ? { kind, id } : null,
+        item: isItemKind(kind) ? { kind, id } : null,
       });
       onClose();
     } catch (err) {
@@ -110,23 +111,18 @@ export default function AssetDialog({ initial, itemOptions, onClose, onSave, onD
               </select>
             </label>
             <label className="f">
-              For video / clip
+              For video / clip / post
               <select value={itemKey} onChange={(e) => setItemKey(e.target.value)}>
                 <option value="">Not linked</option>
-                <optgroup label="YouTube">
-                  {options.filter((o) => o.kind === "youtube").map((o) => (
-                    <option key={o.id} value={`youtube:${o.id}`}>
-                      {o.title}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="TikTok">
-                  {options.filter((o) => o.kind === "tiktok").map((o) => (
-                    <option key={o.id} value={`tiktok:${o.id}`}>
-                      {o.title}
-                    </option>
-                  ))}
-                </optgroup>
+                {ITEM_KINDS.map((k) => (
+                  <optgroup key={k} label={ITEM_PLATFORM_LABEL[k]}>
+                    {options.filter((o) => o.kind === k).map((o) => (
+                      <option key={o.id} value={`${k}:${o.id}`}>
+                        {o.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
             </label>
             <label className="f full">

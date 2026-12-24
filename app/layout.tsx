@@ -30,7 +30,7 @@ const mono = Fira_Code({
 
 export const metadata: Metadata = {
   title: "Social Flow",
-  description: "YouTube + TikTok content pipeline, from idea to published.",
+  description: "YouTube, TikTok and LinkedIn content pipeline, from idea to published.",
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('cms-theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;

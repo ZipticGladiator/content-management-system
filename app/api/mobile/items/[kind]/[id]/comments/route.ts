@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { notifyNewComment } from "@/lib/push";
 import { deleteComment, getComments } from "@/app/comments/actions";
+import { itemLink } from "@/lib/item-kinds";
 import { ApiError, assertItem, handle, parseKind, readJson, requireScoped } from "@/lib/mobile-api";
 
 type Ctx = RouteContext<"/api/mobile/items/[kind]/[id]/comments">;
@@ -26,7 +27,7 @@ export const POST = handle(async (req: NextRequest, ctx: Ctx) => {
 
   const row = await db.comment.create({
     data: {
-      ...(kind === "youtube" ? { youtubeVideoId: id } : { tiktokClipId: id }),
+      ...itemLink(kind, id),
       author: session.name || "Anonymous",
       body: clean,
       orgId: session.orgId,

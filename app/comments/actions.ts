@@ -6,6 +6,7 @@ import { notifyNewComment } from "@/lib/push";
 import { scopedPrisma } from "@/lib/org";
 import { getCurrentUser } from "@/lib/session";
 import type { CommentEntry, ItemKind } from "@/lib/types";
+import { ITEM_PATH, itemLink } from "@/lib/item-kinds";
 
 // Every export takes `orgId` first (see app/youtube/actions.ts) — including
 // addComment, even though it's only ever called from the web (CommentsSection,
@@ -29,14 +30,10 @@ function toEntry(row: {
   };
 }
 
-function fkFor(kind: ItemKind, itemId: string) {
-  return kind === "youtube" ? { youtubeVideoId: itemId } : { tiktokClipId: itemId };
-}
-
 export async function getComments(orgId: string, kind: ItemKind, itemId: string): Promise<CommentEntry[]> {
   const db = scopedPrisma(orgId);
   const rows = await db.comment.findMany({
-    where: fkFor(kind, itemId),
+    where: itemLink(kind, itemId),
     orderBy: { createdAt: "asc" },
   });
   return rows.map(toEntry);
@@ -48,9 +45,9 @@ export async function addComment(orgId: string, kind: ItemKind, itemId: string, 
   const cleanAuthor = user?.name || "Anonymous";
   const cleanBody = body.trim();
   const row = await db.comment.create({
-    data: { ...fkFor(kind, itemId), author: cleanAuthor, body: cleanBody, orgId },
+    data: { ...itemLink(kind, itemId), author: cleanAuthor, body: cleanBody, orgId },
   });
-  revalidatePath(kind === "youtube" ? "/youtube" : "/tiktok");
+  revalidatePath(ITEM_PATH[kind]);
   after(() => notifyNewComment({ orgId, kind, itemId, author: cleanAuthor, body: cleanBody, authorUserId: user?.uid }));
   return toEntry(row);
 }
@@ -59,12 +56,12 @@ export async function addComment(orgId: string, kind: ItemKind, itemId: string, 
 export async function addSystemComment(orgId: string, kind: ItemKind, itemId: string, body: string): Promise<void> {
   const db = scopedPrisma(orgId);
   await db.comment.create({
-    data: { ...fkFor(kind, itemId), author: "Activity", body, isSystem: true, orgId },
+    data: { ...itemLink(kind, itemId), author: "Activity", body, isSystem: true, orgId },
   });
 }
 
 export async function deleteComment(orgId: string, kind: ItemKind, id: string): Promise<void> {
   const db = scopedPrisma(orgId);
   await db.comment.delete({ where: { id } });
-  revalidatePath(kind === "youtube" ? "/youtube" : "/tiktok");
+  revalidatePath(ITEM_PATH[kind]);
 }

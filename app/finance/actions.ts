@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { scopedPrisma } from "@/lib/org";
+import type { ItemKind } from "@/lib/types";
 
 export type EditorInput = {
   name: string;
@@ -33,18 +34,18 @@ export async function deleteEditor(orgId: string, id: string) {
   revalidatePath("/finance");
 }
 
-export async function markItemsPaid(orgId: string, items: { id: string; kind: "youtube" | "tiktok" }[]) {
+export async function markItemsPaid(orgId: string, items: { id: string; kind: ItemKind }[]) {
   const db = scopedPrisma(orgId);
   // Sequential on purpose: concurrent calls to the same bound server action
   // reference (via Promise.all) were observed to silently drop all but one.
   for (const item of items) {
-    if (item.kind === "youtube") {
-      await db.youtubeVideo.update({ where: { id: item.id }, data: { paid: true } });
-    } else {
-      await db.tiktokClip.update({ where: { id: item.id }, data: { paid: true } });
-    }
+    const args = { where: { id: item.id }, data: { paid: true } };
+    if (item.kind === "youtube") await db.youtubeVideo.update(args);
+    else if (item.kind === "tiktok") await db.tiktokClip.update(args);
+    else await db.linkedinPost.update(args);
   }
   revalidatePath("/finance");
   revalidatePath("/youtube");
   revalidatePath("/tiktok");
+  revalidatePath("/linkedin");
 }

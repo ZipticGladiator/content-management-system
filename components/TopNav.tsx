@@ -9,6 +9,7 @@ import { openOnboarding } from "@/components/Onboarding";
 import NotificationBell from "@/components/NotificationBell";
 import YouTubeIcon from "@/components/icons/YouTubeIcon";
 import TikTokIcon from "@/components/icons/TikTokIcon";
+import LinkedInIcon from "@/components/icons/LinkedInIcon";
 import HelpIcon from "@/components/icons/HelpIcon";
 import MenuIcon from "@/components/icons/MenuIcon";
 import type { NotificationEntry } from "@/lib/notifications";
@@ -17,6 +18,7 @@ import type { SessionPayload } from "@/lib/auth";
 const LINKS = [
   { href: "/youtube", label: "YouTube", icon: <YouTubeIcon size={16} /> },
   { href: "/tiktok", label: "TikTok", icon: <TikTokIcon size={16} /> },
+  { href: "/linkedin", label: "LinkedIn", icon: <LinkedInIcon size={16} /> },
   { href: "/scripts", label: "Scripts", icon: null },
   { href: "/assets", label: "Assets", icon: null },
   { href: "/calendar", label: "Calendar", icon: null },

@@ -1,6 +1,7 @@
 import { requireOrgSession } from "@/lib/org";
 import FinanceView from "@/components/FinanceView";
 import { createEditor, deleteEditor, markItemsPaid, updateEditor } from "@/app/finance/actions";
+import type { ItemKind } from "@/lib/types";
 import type { EditorEntry, EditorSpend, FinanceSummary, PlatformSpend } from "@/lib/finance";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export default async function FinancePage() {
   const { session, db } = await requireOrgSession();
   const orgId = session.orgId;
 
-  const [videos, clips, editorRows] = await Promise.all([
+  const [videos, clips, posts, editorRows] = await Promise.all([
     db.youtubeVideo.findMany({
       where: { deletedAt: null },
       select: { id: true, title: true, cost: true, paid: true, editor: true },
@@ -22,16 +23,21 @@ export default async function FinancePage() {
       where: { deletedAt: null },
       select: { id: true, title: true, cost: true, paid: true, editor: true },
     }),
+    db.linkedinPost.findMany({
+      where: { deletedAt: null },
+      select: { id: true, title: true, cost: true, paid: true, editor: true },
+    }),
     db.editor.findMany({ orderBy: { createdAt: "asc" } }),
   ]);
 
   const youtube = emptyPlatform();
   const tiktok = emptyPlatform();
+  const linkedin = emptyPlatform();
   const editorMap = new Map<string, EditorSpend>();
 
   function tally(
     platform: PlatformSpend,
-    kind: "youtube" | "tiktok",
+    kind: ItemKind,
     items: { id: string; title: string; cost: number; paid: boolean; editor: string }[]
   ) {
     for (const item of items) {
@@ -59,13 +65,15 @@ export default async function FinancePage() {
 
   tally(youtube, "youtube", videos);
   tally(tiktok, "tiktok", clips);
+  tally(linkedin, "linkedin", posts);
 
   const summary: FinanceSummary = {
-    totalForecasted: youtube.forecasted + tiktok.forecasted,
-    totalPaid: youtube.paid + tiktok.paid,
-    totalOutstanding: youtube.outstanding + tiktok.outstanding,
+    totalForecasted: youtube.forecasted + tiktok.forecasted + linkedin.forecasted,
+    totalPaid: youtube.paid + tiktok.paid + linkedin.paid,
+    totalOutstanding: youtube.outstanding + tiktok.outstanding + linkedin.outstanding,
     youtube,
     tiktok,
+    linkedin,
     byEditor: [...editorMap.values()].sort((a, b) => b.forecasted - a.forecasted),
   };
 

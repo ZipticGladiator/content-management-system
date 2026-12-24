@@ -1,6 +1,7 @@
 export const PLATFORM_LABELS = {
   YOUTUBE: "YouTube",
   TIKTOK: "TikTok",
+  LINKEDIN: "LinkedIn",
   OTHER: "Other",
 } as const;
 

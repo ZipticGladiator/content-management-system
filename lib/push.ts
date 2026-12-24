@@ -92,7 +92,9 @@ export async function notifyNewComment(opts: {
     const item =
       opts.kind === "youtube"
         ? await db.youtubeVideo.findUnique({ where: { id: opts.itemId }, select: { title: true } })
-        : await db.tiktokClip.findUnique({ where: { id: opts.itemId }, select: { title: true } });
+        : opts.kind === "tiktok"
+          ? await db.tiktokClip.findUnique({ where: { id: opts.itemId }, select: { title: true } })
+          : await db.linkedinPost.findUnique({ where: { id: opts.itemId }, select: { title: true } });
     await notifyAll(
       opts.orgId,
       {

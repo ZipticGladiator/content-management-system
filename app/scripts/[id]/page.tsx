@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireOrgSession } from "@/lib/org";
 import ScriptEditor from "@/components/ScriptEditor";
+import { ITEM_PLATFORM_LABEL, kindOfRow } from "@/lib/item-kinds";
 import { deleteScript, generateScriptDraftForScript, updateScript } from "@/app/scripts/actions";
 
 export const dynamic = "force-dynamic";
@@ -19,13 +20,14 @@ export default async function ScriptPage({
     include: {
       youtubeVideo: { select: { title: true } },
       tiktokClip: { select: { title: true } },
+      linkedinPost: { select: { title: true } },
     },
   });
 
   if (!script) notFound();
 
-  const platform = script.youtubeVideo ? "YouTube" : "TikTok";
-  const parentTitle = script.youtubeVideo?.title ?? script.tiktokClip?.title ?? "Untitled";
+  const platform = ITEM_PLATFORM_LABEL[kindOfRow(script) ?? "youtube"];
+  const parentTitle = script.youtubeVideo?.title ?? script.tiktokClip?.title ?? script.linkedinPost?.title ?? "Untitled";
 
   return (
     <ScriptEditor

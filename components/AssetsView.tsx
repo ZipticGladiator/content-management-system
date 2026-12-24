@@ -14,8 +14,7 @@ import {
 import AssetDialog from "@/components/AssetDialog";
 import FolderIcon from "@/components/icons/FolderIcon";
 import DocumentIcon from "@/components/icons/DocumentIcon";
-import YouTubeIcon from "@/components/icons/YouTubeIcon";
-import TikTokIcon from "@/components/icons/TikTokIcon";
+import PlatformIcon from "@/components/icons/PlatformIcon";
 import type { AssetInput } from "@/app/assets/actions";
 
 type Props = {
@@ -170,11 +169,11 @@ export default function AssetsView({ assets, itemOptions, onCreate, onUpdate, on
                 <div className="asset-foot">
                   {asset.item ? (
                     <Link className="asset-item" href={`/${asset.item.kind}?open=${asset.item.id}`} title={asset.item.title}>
-                      {asset.item.kind === "youtube" ? <YouTubeIcon size={14} /> : <TikTokIcon size={14} />}
+                      <PlatformIcon kind={asset.item.kind} size={14} />
                       <span>{asset.item.title}</span>
                     </Link>
                   ) : (
-                    <span className="asset-item asset-item-none">Not linked to a video</span>
+                    <span className="asset-item asset-item-none">Not linked to an item</span>
                   )}
                   <button className="btn" onClick={() => copyLink(asset)}>
                     {copiedId === asset.id ? "Copied" : "Copy link"}

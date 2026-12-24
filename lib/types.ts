@@ -1,5 +1,5 @@
 
-export type ItemKind = "youtube" | "tiktok";
+export type ItemKind = "youtube" | "tiktok" | "linkedin";
 
 export type PipelineItem = {
   id: string;

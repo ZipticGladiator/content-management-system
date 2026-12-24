@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { mapTiktokClip, mapYoutubeVideo } from "@/lib/mappers";
+import { mapLinkedinPost, mapTiktokClip, mapYoutubeVideo } from "@/lib/mappers";
 import type { ItemKind } from "@/lib/types";
 import type { ScopedDb } from "@/lib/org";
 import {
@@ -26,7 +26,9 @@ async function loadItem(db: ScopedDb, kind: ItemKind, id: string) {
   const item =
     kind === "youtube"
       ? await db.youtubeVideo.findFirst({ where: { id, deletedAt: null }, include }).then((v) => v && mapYoutubeVideo(v))
-      : await db.tiktokClip.findFirst({ where: { id, deletedAt: null }, include }).then((c) => c && mapTiktokClip(c));
+      : kind === "tiktok"
+        ? await db.tiktokClip.findFirst({ where: { id, deletedAt: null }, include }).then((c) => c && mapTiktokClip(c))
+        : await db.linkedinPost.findFirst({ where: { id, deletedAt: null }, include }).then((p) => p && mapLinkedinPost(p));
   if (!item) throw new ApiError(404, "Item not found");
   return item;
 }

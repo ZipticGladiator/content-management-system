@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { ScriptStatus } from "@/app/generated/prisma/client";
 import { updateScript } from "@/app/scripts/actions";
 import type { ScopedDb } from "@/lib/org";
+import { ITEM_PLATFORM_LABEL, kindOfRow } from "@/lib/item-kinds";
 import { ApiError, handle, readJson, requireScoped } from "@/lib/mobile-api";
 
 type Ctx = RouteContext<"/api/mobile/scripts/[id]">;
@@ -13,17 +14,19 @@ async function loadScript(db: ScopedDb, id: string) {
     include: {
       youtubeVideo: { select: { id: true, title: true, pitch: true } },
       tiktokClip: { select: { id: true, title: true, pitch: true } },
+      linkedinPost: { select: { id: true, title: true, pitch: true } },
     },
   });
   if (!s) throw new ApiError(404, "Script not found");
-  const parent = s.youtubeVideo ?? s.tiktokClip;
+  const parent = s.youtubeVideo ?? s.tiktokClip ?? s.linkedinPost;
+  const kind = kindOfRow(s) ?? "youtube";
   return {
     id: s.id,
     body: s.body,
     status: s.status,
     updatedAt: s.updatedAt.toISOString(),
-    platform: s.youtubeVideo ? "YouTube" : "TikTok",
-    kind: s.youtubeVideo ? "youtube" : "tiktok",
+    platform: ITEM_PLATFORM_LABEL[kind],
+    kind,
     itemId: parent?.id ?? null,
     title: parent?.title ?? "Untitled",
     pitch: parent?.pitch ?? "",

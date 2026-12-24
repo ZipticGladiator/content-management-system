@@ -11,10 +11,11 @@ export async function GET(req: NextRequest) {
 
   const cutoff = new Date(Date.now() - RETENTION_DAYS * 86400000);
 
-  const [videos, clips] = await Promise.all([
+  const [videos, clips, posts] = await Promise.all([
     prisma.youtubeVideo.deleteMany({ where: { deletedAt: { lt: cutoff } } }),
     prisma.tiktokClip.deleteMany({ where: { deletedAt: { lt: cutoff } } }),
+    prisma.linkedinPost.deleteMany({ where: { deletedAt: { lt: cutoff } } }),
   ]);
 
-  return NextResponse.json({ purgedVideos: videos.count, purgedClips: clips.count });
+  return NextResponse.json({ purgedVideos: videos.count, purgedClips: clips.count, purgedPosts: posts.count });
 }

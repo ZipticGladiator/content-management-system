@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { adjacentMonth, monthLabel, monthParam, parseMonthParam } from "@/lib/calendar";
 import { handle, requireScoped } from "@/lib/mobile-api";
 
-/** GET ?month=YYYY-MM — every video/clip due in that month, as a flat date-sorted agenda. */
+/** GET ?month=YYYY-MM — every video/clip/post due in that month, as a flat date-sorted agenda. */
 export const GET = handle(async (req: NextRequest) => {
   const { db } = await requireScoped(req);
   const { year, monthIndex0 } = parseMonthParam(req.nextUrl.searchParams.get("month") ?? undefined);
@@ -11,14 +11,16 @@ export const GET = handle(async (req: NextRequest) => {
   const where = { deletedAt: null, dueDate: { gte: start, lt: end } };
   const select = { id: true, title: true, dueDate: true, status: true } as const;
 
-  const [videos, clips] = await Promise.all([
+  const [videos, clips, posts] = await Promise.all([
     db.youtubeVideo.findMany({ where, select }),
     db.tiktokClip.findMany({ where, select }),
+    db.linkedinPost.findMany({ where, select }),
   ]);
 
   const items = [
     ...videos.map((v) => ({ ...v, kind: "youtube" as const })),
     ...clips.map((c) => ({ ...c, kind: "tiktok" as const })),
+    ...posts.map((p) => ({ ...p, kind: "linkedin" as const })),
   ]
     .map((i) => ({ id: i.id, kind: i.kind, title: i.title, status: i.status, date: i.dueDate!.toISOString().slice(0, 10) }))
     .sort((a, b) => a.date.localeCompare(b.date));

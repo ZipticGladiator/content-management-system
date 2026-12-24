@@ -22,6 +22,15 @@ export const TIKTOK_STAGES = [
   ["POSTED", "Posted", "--s-posted"],
 ] as const;
 
+export const LINKEDIN_STAGES = [
+  ["IDEA", "Idea", "--s-idea"],
+  ["DRAFT", "Drafting", "--s-script"],
+  ["VISUALS", "Visuals", "--s-edit"],
+  ["REVIEW", "Review", "--s-film"],
+  ["SCHEDULED", "Scheduled", "--s-sched"],
+  ["POSTED", "Posted", "--s-posted"],
+] as const;
+
 export type StageDef = readonly [string, string, string];
 
 export const YOUTUBE_STEPS = [

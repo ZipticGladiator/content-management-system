@@ -4,19 +4,16 @@ import { revalidatePath } from "next/cache";
 import { scopedPrisma } from "@/lib/org";
 import { ATTACHMENTS_BUCKET, getSupabaseAdmin } from "@/lib/supabase-admin";
 import type { AttachmentEntry, ItemKind } from "@/lib/types";
+import { ITEM_PATH, itemLink } from "@/lib/item-kinds";
 
 function toEntry(row: { id: string; label: string; url: string; createdAt: Date }): AttachmentEntry {
   return { id: row.id, label: row.label, url: row.url, createdAt: row.createdAt.toISOString() };
 }
 
-function fkFor(kind: ItemKind, itemId: string) {
-  return kind === "youtube" ? { youtubeVideoId: itemId } : { tiktokClipId: itemId };
-}
-
 export async function getAttachments(orgId: string, kind: ItemKind, itemId: string): Promise<AttachmentEntry[]> {
   const db = scopedPrisma(orgId);
   const rows = await db.attachment.findMany({
-    where: fkFor(kind, itemId),
+    where: itemLink(kind, itemId),
     orderBy: { createdAt: "asc" },
   });
   return rows.map(toEntry);
@@ -50,10 +47,10 @@ export async function uploadAttachment(
 
   const label = String(formData.get("label") || "").trim() || file.name;
   const row = await db.attachment.create({
-    data: { ...fkFor(kind, itemId), label, url: data.publicUrl, orgId },
+    data: { ...itemLink(kind, itemId), label, url: data.publicUrl, orgId },
   });
 
-  revalidatePath(kind === "youtube" ? "/youtube" : "/tiktok");
+  revalidatePath(ITEM_PATH[kind]);
   return toEntry(row);
 }
 
@@ -67,5 +64,5 @@ export async function deleteAttachment(orgId: string, kind: ItemKind, id: string
       await getSupabaseAdmin().storage.from(ATTACHMENTS_BUCKET).remove([marker]);
     }
   }
-  revalidatePath(kind === "youtube" ? "/youtube" : "/tiktok");
+  revalidatePath(ITEM_PATH[kind]);
 }

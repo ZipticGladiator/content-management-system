@@ -31,6 +31,7 @@ function toData(data: AssetInput) {
     notes: data.notes.trim(),
     youtubeVideoId: data.item?.kind === "youtube" ? data.item.id : null,
     tiktokClipId: data.item?.kind === "tiktok" ? data.item.id : null,
+    linkedinPostId: data.item?.kind === "linkedin" ? data.item.id : null,
   };
 }
 

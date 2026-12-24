@@ -2,7 +2,8 @@ import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { verifySessionToken, type SessionPayload } from "@/lib/auth";
 import { scopedPrisma, type ScopedDb } from "@/lib/org";
-import { TIKTOK_STAGES, YOUTUBE_STAGES, YOUTUBE_STEPS } from "@/lib/pipeline";
+import { LINKEDIN_STAGES, TIKTOK_STAGES, YOUTUBE_STAGES, YOUTUBE_STEPS } from "@/lib/pipeline";
+import { isItemKind } from "@/lib/item-kinds";
 import type { ItemKind, PipelineItemInput } from "@/lib/types";
 import { PLATFORM_KEYS, TYPE_KEYS } from "@/lib/inspiration";
 import type { InspirationInput } from "@/app/inspiration/actions";
@@ -24,6 +25,14 @@ import {
   updateTiktokStatus,
   updateTiktokClip,
 } from "@/app/tiktok/actions";
+import {
+  createLinkedinPost,
+  deleteLinkedinPost,
+  duplicateLinkedinPost,
+  updateLinkedinCategory,
+  updateLinkedinPost,
+  updateLinkedinStatus,
+} from "@/app/linkedin/actions";
 
 // REST layer for the Expo mobile app (cms-app). Native clients can't use
 // server actions or the httpOnly session cookie, so they send the same signed
@@ -71,7 +80,7 @@ export function handle<C>(fn: (req: NextRequest, ctx: C) => Promise<Response>) {
 }
 
 export function parseKind(value: string): ItemKind {
-  if (value === "youtube" || value === "tiktok") return value;
+  if (isItemKind(value)) return value;
   throw new ApiError(404, "Unknown item kind");
 }
 
@@ -81,7 +90,9 @@ export async function assertItem(db: ScopedDb, kind: ItemKind, id: string): Prom
   const found =
     kind === "youtube"
       ? await db.youtubeVideo.findFirst({ where, select: { id: true } })
-      : await db.tiktokClip.findFirst({ where, select: { id: true } });
+      : kind === "tiktok"
+        ? await db.tiktokClip.findFirst({ where, select: { id: true } })
+        : await db.linkedinPost.findFirst({ where, select: { id: true } });
   if (!found) throw new ApiError(404, "Item not found");
 }
 
@@ -94,7 +105,7 @@ export async function readJson<T = Record<string, unknown>>(req: NextRequest): P
 }
 
 function stagesFor(kind: ItemKind) {
-  return kind === "youtube" ? YOUTUBE_STAGES : TIKTOK_STAGES;
+  return kind === "youtube" ? YOUTUBE_STAGES : kind === "tiktok" ? TIKTOK_STAGES : LINKEDIN_STAGES;
 }
 
 export function assertStatus(kind: ItemKind, status: unknown): string {
@@ -157,6 +168,14 @@ export const ITEM_ACTIONS = {
     setStatus: updateTiktokStatus,
     setCategory: updateTiktokCategory,
   },
+  linkedin: {
+    create: createLinkedinPost,
+    update: updateLinkedinPost,
+    remove: deleteLinkedinPost,
+    duplicate: duplicateLinkedinPost,
+    setStatus: updateLinkedinStatus,
+    setCategory: updateLinkedinCategory,
+  },
 } as const;
 
 export function parseInspirationInput(body: Record<string, unknown>): InspirationInput {
@@ -185,7 +204,7 @@ export function parseAssetInput(body: Record<string, unknown>): AssetInput {
   }
   const rawItem = body.item as { kind?: unknown; id?: unknown } | null | undefined;
   const item =
-    rawItem && (rawItem.kind === "youtube" || rawItem.kind === "tiktok") && typeof rawItem.id === "string" && rawItem.id
+    rawItem && isItemKind(rawItem.kind) && typeof rawItem.id === "string" && rawItem.id
       ? { kind: rawItem.kind as ItemKind, id: rawItem.id }
       : null;
   return {

@@ -52,7 +52,7 @@ export default async function SettingsPage({
         <h2 style={{ fontFamily: "var(--display)", fontSize: 18, margin: "0 0 12px" }}>Categories</h2>
         <p className="sub" style={{ marginTop: 0, marginBottom: 12 }}>
           These replace the fixed Educational / Technical / Lifestyle labels — rename or add your own, used across
-          YouTube and TikTok items.
+          YouTube, TikTok and LinkedIn items.
         </p>
         <div className="tablewrap" style={{ marginBottom: 16 }}>
           <table>

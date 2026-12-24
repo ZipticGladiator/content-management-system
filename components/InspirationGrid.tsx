@@ -7,6 +7,7 @@ import { formatCount } from "@/lib/format";
 import InspirationDialog from "@/components/InspirationDialog";
 import YouTubeIcon from "@/components/icons/YouTubeIcon";
 import TikTokIcon from "@/components/icons/TikTokIcon";
+import LinkedInIcon from "@/components/icons/LinkedInIcon";
 import CompassIcon from "@/components/icons/CompassIcon";
 import LightbulbIcon from "@/components/icons/LightbulbIcon";
 import type { InspirationInput } from "@/app/inspiration/actions";
@@ -21,6 +22,7 @@ type Props = {
 function platformIcon(platform: InspirationEntry["platform"]) {
   if (platform === "YOUTUBE") return <YouTubeIcon size={18} />;
   if (platform === "TIKTOK") return <TikTokIcon size={18} />;
+  if (platform === "LINKEDIN") return <LinkedInIcon size={18} />;
   return <CompassIcon size={18} />;
 }
 

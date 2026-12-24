@@ -11,6 +11,14 @@ import ChartIcon from "@/components/icons/ChartIcon";
 // without re-running it; both pairs failed on the first (brand-literal) try.
 const YOUTUBE_COLOR = "#f4432e";
 const TIKTOK_COLOR = "#0ea5a5";
+// Third stacked series; the three together pass the validator on both the
+// #050505 dark and the white light surface.
+const LINKEDIN_COLOR = "#6d5bd0";
+const SERIES = [
+  { key: "youtube", label: "YouTube", color: YOUTUBE_COLOR },
+  { key: "tiktok", label: "TikTok", color: TIKTOK_COLOR },
+  { key: "linkedin", label: "LinkedIn", color: LINKEDIN_COLOR },
+] as const;
 // Validated the same way as YOUTUBE_COLOR/TIKTOK_COLOR above; cycles for orgs with more
 // than 3 categories (a 4th+ category repeats a color rather than using an unvalidated one).
 const CATEGORY_PALETTE = ["#7c3aed", "#0d9488", "#2563eb"];
@@ -26,7 +34,7 @@ function fmtSigned(n: number): string {
 function WeeklyOutputChart({ weeks }: { weeks: WeekBucket[] }) {
   const gradId = useId();
   const [hover, setHover] = useState<number | null>(null);
-  const max = Math.max(1, ...weeks.map((w) => w.youtube + w.tiktok));
+  const max = Math.max(1, ...weeks.map((w) => w.youtube + w.tiktok + w.linkedin));
   const width = 640;
   const height = 180;
   const padBottom = 22;
@@ -36,7 +44,7 @@ function WeeklyOutputChart({ weeks }: { weeks: WeekBucket[] }) {
 
   return (
     <div style={{ position: "relative" }}>
-      <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={{ display: "block", overflow: "visible" }} role="img" aria-label="Videos published per week, last 12 weeks">
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={{ display: "block", overflow: "visible" }} role="img" aria-label="Items published per week, last 12 weeks">
         <defs>
           <clipPath id={gradId}>
             <rect x="0" y="0" width={width} height={height - padBottom} rx="4" />
@@ -45,9 +53,16 @@ function WeeklyOutputChart({ weeks }: { weeks: WeekBucket[] }) {
         <line x1="0" y1={height - padBottom} x2={width} y2={height - padBottom} stroke="var(--line)" strokeWidth="1" />
         {weeks.map((w, i) => {
           const x = i * (barW + gap);
-          const ytH = scale(w.youtube);
-          const ttH = scale(w.tiktok);
           const baseY = height - padBottom;
+          // Stack bottom-up in SERIES order, with a 2px surface gap between segments.
+          let top = baseY;
+          const segments = SERIES.flatMap((s) => {
+            const h = scale(w[s.key]);
+            if (h <= 0) return [];
+            if (top < baseY) top -= 2;
+            top -= h;
+            return [{ ...s, y: top, h }];
+          });
           const isHover = hover === i;
           return (
             <g
@@ -57,29 +72,19 @@ function WeeklyOutputChart({ weeks }: { weeks: WeekBucket[] }) {
               style={{ cursor: "pointer" }}
             >
               <rect x={x} y={0} width={barW} height={height - padBottom} fill="transparent" />
-              {ttH > 0 ? (
+              {segments.map((seg) => (
                 <rect
+                  key={seg.key}
                   x={x}
-                  y={baseY - ytH - ttH - (ytH > 0 ? 2 : 0)}
+                  y={seg.y}
                   width={barW}
-                  height={ttH}
+                  height={seg.h}
                   rx={2}
-                  fill={TIKTOK_COLOR}
+                  fill={seg.color}
                   opacity={isHover || hover === null ? 1 : 0.45}
                 />
-              ) : null}
-              {ytH > 0 ? (
-                <rect
-                  x={x}
-                  y={baseY - ytH}
-                  width={barW}
-                  height={ytH}
-                  rx={2}
-                  fill={YOUTUBE_COLOR}
-                  opacity={isHover || hover === null ? 1 : 0.45}
-                />
-              ) : null}
-              {ytH === 0 && ttH === 0 ? (
+              ))}
+              {segments.length === 0 ? (
                 <rect x={x} y={baseY - 2} width={barW} height={2} rx={1} fill="var(--line)" />
               ) : null}
               {i % 2 === 0 ? (
@@ -118,8 +123,11 @@ function WeeklyOutputChart({ weeks }: { weeks: WeekBucket[] }) {
           }}
         >
           <div style={{ color: "var(--muted)", marginBottom: 4 }}>Week of {fmtDate(weeks[hover].weekStart)}</div>
-          <div><span style={{ color: YOUTUBE_COLOR }}>●</span> YouTube: {weeks[hover].youtube}</div>
-          <div><span style={{ color: TIKTOK_COLOR }}>●</span> TikTok: {weeks[hover].tiktok}</div>
+          {SERIES.map((s) => (
+            <div key={s.key}>
+              <span style={{ color: s.color }}>●</span> {s.label}: {weeks[hover][s.key]}
+            </div>
+          ))}
         </div>
       ) : null}
     </div>
@@ -171,7 +179,11 @@ export default function AnalyticsView({ summary, categories }: { summary: Analyt
         </div>
         <div className="stat">
           <b>{summary.followersGained30d != null ? fmtSigned(summary.followersGained30d) : "—"}</b>
-          <span>followers gained (30d)</span>
+          <span>TikTok followers gained (30d)</span>
+        </div>
+        <div className="stat">
+          <b>{summary.linkedinFollowersGained30d != null ? fmtSigned(summary.linkedinFollowersGained30d) : "—"}</b>
+          <span>LinkedIn followers gained (30d)</span>
         </div>
         <div className="stat">
           <b>{summary.inPipeline}</b>
@@ -185,11 +197,12 @@ export default function AnalyticsView({ summary, categories }: { summary: Analyt
 
       <section style={{ marginTop: 40 }}>
         <h2 style={{ fontFamily: "var(--display)", fontSize: 20, margin: "0 0 4px" }}>Weekly output</h2>
-        <p className="sub" style={{ margin: "0 0 16px" }}>Videos published per week, last 12 weeks</p>
+        <p className="sub" style={{ margin: "0 0 16px" }}>Videos, clips and posts published per week, last 12 weeks</p>
         <WeeklyOutputChart weeks={summary.weeklyOutput} />
         <div className="legend">
-          <span><i className="sw" style={{ background: YOUTUBE_COLOR }} />YouTube</span>
-          <span><i className="sw" style={{ background: TIKTOK_COLOR }} />TikTok</span>
+          {SERIES.map((s) => (
+            <span key={s.key}><i className="sw" style={{ background: s.color }} />{s.label}</span>
+          ))}
         </div>
       </section>
 

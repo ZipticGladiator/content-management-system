@@ -9,13 +9,18 @@ export default async function TrashPage() {
   const { session, db } = await requireOrgSession();
   const orgId = session.orgId;
 
-  const [videos, clips, categories] = await Promise.all([
+  const [videos, clips, posts, categories] = await Promise.all([
     db.youtubeVideo.findMany({
       where: { deletedAt: { not: null } },
       select: { id: true, title: true, category: true, cost: true, deletedAt: true },
       orderBy: { deletedAt: "desc" },
     }),
     db.tiktokClip.findMany({
+      where: { deletedAt: { not: null } },
+      select: { id: true, title: true, category: true, cost: true, deletedAt: true },
+      orderBy: { deletedAt: "desc" },
+    }),
+    db.linkedinPost.findMany({
       where: { deletedAt: { not: null } },
       select: { id: true, title: true, category: true, cost: true, deletedAt: true },
       orderBy: { deletedAt: "desc" },
@@ -39,6 +44,14 @@ export default async function TrashPage() {
       category: c.category,
       cost: c.cost,
       deletedAt: c.deletedAt!.toISOString(),
+    })),
+    ...posts.map((p) => ({
+      id: p.id,
+      kind: "linkedin" as const,
+      title: p.title,
+      category: p.category,
+      cost: p.cost,
+      deletedAt: p.deletedAt!.toISOString(),
     })),
   ].sort((a, b) => (a.deletedAt < b.deletedAt ? 1 : -1));
 
