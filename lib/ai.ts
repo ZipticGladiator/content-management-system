@@ -1,4 +1,5 @@
 import "server-only";
+import type { PlatformLabel } from "@/lib/item-kinds";
 
 export type TopPerformer = {
   title: string;
@@ -6,7 +7,7 @@ export type TopPerformer = {
 };
 
 export type ScriptDraftInput = {
-  platform: "YouTube" | "TikTok";
+  platform: PlatformLabel;
   title: string;
   pitch: string;
   category: string;
@@ -15,7 +16,9 @@ export type ScriptDraftInput = {
 
 function buildPrompt({ platform, title, pitch, category, topPerformers }: ScriptDraftInput): string {
   const formatNotes =
-    platform === "YouTube"
+    platform === "LinkedIn"
+      ? "This is a written LinkedIn post (roughly 150-300 words), not a video. The hook is the first one or two lines, the only part shown before \"…see more\", so it has to earn the click. Structure the outline as short, skimmable paragraphs or points in a professional but personal voice, ending on a question or call to action that invites comments."
+      : platform === "YouTube"
       ? "This is a long-form YouTube video (likely 8-15 minutes). The hook is the first 10-15 seconds before the intro. Structure the outline as clear sections/beats a viewer can follow, ending on a call to action (subscribe, or the specific next step that fits the pitch)."
       : "This is a short-form TikTok clip (under 60 seconds). The hook is the first 1-2 seconds on screen — it has to stop the scroll immediately. Structure the outline as fast, punchy beats with no wasted words, ending on a quick call to action.";
 
@@ -29,7 +32,7 @@ function buildPrompt({ platform, title, pitch, category, topPerformers }: Script
 
 ${formatNotes}
 
-New video idea:
+New ${platform === "LinkedIn" ? "post" : "video"} idea:
 - Title: ${title}
 - Category: ${category}
 - Pitch: ${pitch || "(no pitch written yet — infer a reasonable angle from the title)"}
@@ -37,7 +40,7 @@ New video idea:
 ${performersBlock}
 
 Write a script draft with two parts:
-1. HOOK — the exact opening lines, written to be read aloud.
+1. HOOK — the exact opening lines, ${platform === "LinkedIn" ? "written to be read on screen" : "written to be read aloud"}.
 2. OUTLINE — a bulleted list of the beats/sections the rest of the script should hit, in order, ending with a call to action.
 
 Keep it specific to this topic, not generic advice. Output plain text only — no markdown headers, no asterisks for bold, just the two labeled sections and plain bullet lines starting with "-".`;

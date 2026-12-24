@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { ITEM_COLOR, ITEM_KINDS, ITEM_PLATFORM_LABEL } from "@/lib/item-kinds";
+import type { ItemKind } from "@/lib/types";
 import {
   adjacentMonth,
   getMonthGrid,
@@ -12,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-type CalItem = { id: string; title: string; kind: "youtube" | "tiktok" };
+type CalItem = { id: string; title: string; kind: ItemKind };
 
 export default async function CalendarPage({
   searchParams,
@@ -25,7 +27,7 @@ export default async function CalendarPage({
   const rangeStart = days[0].date;
   const rangeEnd = new Date(days[41].date.getTime() + 86400000);
 
-  const [videos, clips] = await Promise.all([
+  const [videos, clips, posts] = await Promise.all([
     prisma.youtubeVideo.findMany({
       where: { deletedAt: null, dueDate: { gte: rangeStart, lt: rangeEnd } },
       select: { id: true, title: true, dueDate: true },
@@ -34,18 +36,24 @@ export default async function CalendarPage({
       where: { deletedAt: null, dueDate: { gte: rangeStart, lt: rangeEnd } },
       select: { id: true, title: true, dueDate: true },
     }),
+    prisma.linkedinPost.findMany({
+      where: { deletedAt: null, dueDate: { gte: rangeStart, lt: rangeEnd } },
+      select: { id: true, title: true, dueDate: true },
+    }),
   ]);
 
   const byDate = new Map<string, CalItem[]>();
-  for (const v of videos) {
-    const iso = v.dueDate!.toISOString().slice(0, 10);
-    if (!byDate.has(iso)) byDate.set(iso, []);
-    byDate.get(iso)!.push({ id: v.id, title: v.title, kind: "youtube" });
-  }
-  for (const c of clips) {
-    const iso = c.dueDate!.toISOString().slice(0, 10);
-    if (!byDate.has(iso)) byDate.set(iso, []);
-    byDate.get(iso)!.push({ id: c.id, title: c.title, kind: "tiktok" });
+  const rowsByKind: Record<ItemKind, { id: string; title: string; dueDate: Date | null }[]> = {
+    youtube: videos,
+    tiktok: clips,
+    linkedin: posts,
+  };
+  for (const kind of ITEM_KINDS) {
+    for (const r of rowsByKind[kind]) {
+      const iso = r.dueDate!.toISOString().slice(0, 10);
+      if (!byDate.has(iso)) byDate.set(iso, []);
+      byDate.get(iso)!.push({ id: r.id, title: r.title, kind });
+    }
   }
 
   const prev = adjacentMonth(year, monthIndex0, -1);
@@ -56,7 +64,7 @@ export default async function CalendarPage({
       <header className="page-header">
         <div>
           <h1>Content calendar</h1>
-          <p className="sub">Due, scheduled, and posted dates across YouTube and TikTok</p>
+          <p className="sub">Due, scheduled, and posted dates across YouTube, TikTok and LinkedIn</p>
         </div>
       </header>
 
@@ -77,12 +85,11 @@ export default async function CalendarPage({
       </div>
 
       <div className="legend" style={{ marginBottom: 14 }}>
-        <span>
-          <i className="sw" style={{ background: "#FF0000" }} /> YouTube
-        </span>
-        <span>
-          <i className="sw" style={{ background: "#25F4EE" }} /> TikTok
-        </span>
+        {ITEM_KINDS.map((kind) => (
+          <span key={kind}>
+            <i className="sw" style={{ background: ITEM_COLOR[kind] }} /> {ITEM_PLATFORM_LABEL[kind]}
+          </span>
+        ))}
       </div>
 
       <div className="cal-grid">
@@ -104,12 +111,12 @@ export default async function CalendarPage({
                   key={item.id}
                   href={`/${item.kind}?open=${item.id}`}
                   className="cal-item"
-                  style={{ ["--c" as string]: item.kind === "youtube" ? "#FF0000" : "#25F4EE" }}
+                  style={{ ["--c" as string]: ITEM_COLOR[item.kind] }}
                   title={item.title}
                 >
                   <span
                     className="platform-dot"
-                    style={{ background: item.kind === "youtube" ? "#FF0000" : "#25F4EE" }}
+                    style={{ background: ITEM_COLOR[item.kind] }}
                   />
                   {item.title}
                 </Link>

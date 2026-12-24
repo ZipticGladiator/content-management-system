@@ -83,7 +83,9 @@ export async function notifyNewComment(opts: {
     const item =
       opts.kind === "youtube"
         ? await prisma.youtubeVideo.findUnique({ where: { id: opts.itemId }, select: { title: true } })
-        : await prisma.tiktokClip.findUnique({ where: { id: opts.itemId }, select: { title: true } });
+        : opts.kind === "tiktok"
+          ? await prisma.tiktokClip.findUnique({ where: { id: opts.itemId }, select: { title: true } })
+          : await prisma.linkedinPost.findUnique({ where: { id: opts.itemId }, select: { title: true } });
     await notifyAll(
       {
         title: truncate(item?.title ?? "New comment", 60),

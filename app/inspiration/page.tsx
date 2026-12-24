@@ -48,7 +48,9 @@ async function loadGoals(): Promise<GoalEntry[]> {
   // Capture today's snapshot (once per day) for any goal with a live value.
   await Promise.all(
     rows.map((r) => {
-      const live = liveByPlatform[r.platform];
+      // LinkedIn has no API connection, so its history comes from the hand-entered count instead
+      // (0 is skipped: it's the "not filled in yet" default, and would make a misleading baseline).
+      const live = liveByPlatform[r.platform] ?? (r.platform === "LINKEDIN" && r.manualCurrent > 0 ? r.manualCurrent : null);
       if (live == null) return Promise.resolve();
       return recordSnapshotIfNeeded(r.id, live);
     })

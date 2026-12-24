@@ -1,4 +1,4 @@
-import type { YoutubeVideo, TiktokClip } from "@/app/generated/prisma/client";
+import type { YoutubeVideo, TiktokClip, LinkedinPost } from "@/app/generated/prisma/client";
 import { YOUTUBE_STEPS } from "@/lib/pipeline";
 import type { PipelineItem } from "@/lib/types";
 
@@ -32,7 +32,7 @@ export function mapYoutubeVideo(v: YoutubeVideo & WithExtras): PipelineItem {
   };
 }
 
-export function mapTiktokClip(c: TiktokClip & WithExtras): PipelineItem {
+export function mapTiktokClip(c: (TiktokClip | LinkedinPost) & WithExtras): PipelineItem {
   return {
     id: c.id,
     title: c.title,
@@ -51,3 +51,6 @@ export function mapTiktokClip(c: TiktokClip & WithExtras): PipelineItem {
     attachmentCount: c._count?.attachments ?? 0,
   };
 }
+
+/** LinkedIn posts carry the same fields as TikTok clips (no steps, no top pick). */
+export const mapLinkedinPost = mapTiktokClip;

@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { ScriptStatus } from "@/app/generated/prisma/client";
 import type { DraftResult } from "@/lib/ai";
+import type { PlatformLabel } from "@/lib/item-kinds";
 
 type Props = {
   id: string;
   parentTitle: string;
-  platform: "YouTube" | "TikTok";
+  platform: PlatformLabel;
   initialBody: string;
   initialStatus: ScriptStatus;
   onSave: (id: string, body: string, status: ScriptStatus) => Promise<void>;

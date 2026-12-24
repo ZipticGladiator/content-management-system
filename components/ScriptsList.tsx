@@ -3,11 +3,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { fmtDate } from "@/lib/format";
+import type { PlatformLabel } from "@/lib/item-kinds";
 
 export type ScriptRow = {
   id: string;
   title: string;
-  platform: "YouTube" | "TikTok";
+  platform: PlatformLabel;
   status: "DRAFT" | "FINAL";
   updatedAt: string;
   body: string;

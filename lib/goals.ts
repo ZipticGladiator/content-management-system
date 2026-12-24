@@ -1,6 +1,7 @@
 export const GOAL_PLATFORM_LABELS = {
   YOUTUBE: "YouTube",
   TIKTOK: "TikTok",
+  LINKEDIN: "LinkedIn",
 } as const;
 
 export type GoalPlatformKey = keyof typeof GOAL_PLATFORM_LABELS;

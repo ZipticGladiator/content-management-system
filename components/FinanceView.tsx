@@ -7,6 +7,7 @@ import type { EditorEntry, FinanceSummary } from "@/lib/finance";
 import EditorDialog from "@/components/EditorDialog";
 import YouTubeIcon from "@/components/icons/YouTubeIcon";
 import TikTokIcon from "@/components/icons/TikTokIcon";
+import LinkedInIcon from "@/components/icons/LinkedInIcon";
 import WalletIcon from "@/components/icons/WalletIcon";
 import type { EditorInput } from "@/app/finance/actions";
 import type { UnpaidItem } from "@/lib/finance";
@@ -112,6 +113,19 @@ export default function FinanceView({ summary, editors, onCreate, onUpdate, onDe
           <span className="meta" style={{ width: "100%" }}>
             <span>{rand(summary.tiktok.paid)} paid</span>
             <span>{rand(summary.tiktok.outstanding)} outstanding</span>
+          </span>
+        </div>
+        <div className="insp-card" style={{ cursor: "default" }}>
+          <div className="insp-card-top">
+            <span className="insp-platform">
+              <LinkedInIcon size={18} />
+            </span>
+            <span className="cat">LinkedIn · {summary.linkedin.count} posts</span>
+          </div>
+          <span className="insp-followers">{rand(summary.linkedin.forecasted)}</span>
+          <span className="meta" style={{ width: "100%" }}>
+            <span>{rand(summary.linkedin.paid)} paid</span>
+            <span>{rand(summary.linkedin.outstanding)} outstanding</span>
           </span>
         </div>
       </div>

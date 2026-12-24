@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { mapTiktokClip, mapYoutubeVideo } from "@/lib/mappers";
+import { mapLinkedinPost, mapTiktokClip, mapYoutubeVideo } from "@/lib/mappers";
 import { ITEM_ACTIONS, handle, parseItemInput, parseKind, readJson, requireUser } from "@/lib/mobile-api";
 
 type Ctx = RouteContext<"/api/mobile/items/[kind]">;
@@ -18,9 +18,13 @@ export const GET = handle(async (req: NextRequest, ctx: Ctx) => {
       ? prisma.youtubeVideo
           .findMany({ where: { deletedAt: null }, include, orderBy: { createdAt: "asc" } })
           .then((rows) => rows.map(mapYoutubeVideo))
-      : prisma.tiktokClip
-          .findMany({ where: { deletedAt: null }, include, orderBy: { createdAt: "asc" } })
-          .then((rows) => rows.map(mapTiktokClip)),
+      : kind === "tiktok"
+        ? prisma.tiktokClip
+            .findMany({ where: { deletedAt: null }, include, orderBy: { createdAt: "asc" } })
+            .then((rows) => rows.map(mapTiktokClip))
+        : prisma.linkedinPost
+            .findMany({ where: { deletedAt: null }, include, orderBy: { createdAt: "asc" } })
+            .then((rows) => rows.map(mapLinkedinPost)),
     prisma.editor.findMany({ select: { name: true }, orderBy: { name: "asc" } }),
   ]);
   return NextResponse.json({ items, editors: editors.map((e) => e.name) });

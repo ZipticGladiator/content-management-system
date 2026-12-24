@@ -7,6 +7,7 @@ import { ScriptStatus } from "@/app/generated/prisma/client";
 import { generateScriptDraft as callAi, type DraftResult, type TopPerformer } from "@/lib/ai";
 import { extractYoutubeVideoId, fetchTopVideosByViews } from "@/lib/youtube-analytics";
 import { extractTiktokVideoId, fetchClipsViews } from "@/lib/tiktok-analytics";
+import { ITEM_PLATFORM_LABEL, kindOfRow } from "@/lib/item-kinds";
 
 export async function createScriptForVideo(formData: FormData) {
   const youtubeVideoId = String(formData.get("youtubeVideoId") || "");
@@ -19,6 +20,13 @@ export async function createScriptForClip(formData: FormData) {
   const tiktokClipId = String(formData.get("tiktokClipId") || "");
   if (!tiktokClipId) return;
   const script = await prisma.script.create({ data: { tiktokClipId } });
+  redirect(`/scripts/${script.id}`);
+}
+
+export async function createScriptForPost(formData: FormData) {
+  const linkedinPostId = String(formData.get("linkedinPostId") || "");
+  if (!linkedinPostId) return;
+  const script = await prisma.script.create({ data: { linkedinPostId } });
   redirect(`/scripts/${script.id}`);
 }
 
@@ -90,15 +98,19 @@ export async function generateScriptDraftForScript(scriptId: string): Promise<Dr
     include: {
       youtubeVideo: { select: { title: true, pitch: true, category: true } },
       tiktokClip: { select: { title: true, pitch: true, category: true } },
+      linkedinPost: { select: { title: true, pitch: true, category: true } },
     },
   });
   if (!script) return { ok: false, reason: "Script not found" };
 
-  const parent = script.youtubeVideo ?? script.tiktokClip;
-  if (!parent) return { ok: false, reason: "Script has no parent video or clip" };
+  const parent = script.youtubeVideo ?? script.tiktokClip ?? script.linkedinPost;
+  const kind = kindOfRow(script);
+  if (!parent || !kind) return { ok: false, reason: "Script has no parent video, clip or post" };
 
-  const platform: "YouTube" | "TikTok" = script.youtubeVideo ? "YouTube" : "TikTok";
-  const topPerformers = await (platform === "YouTube" ? topYoutubePerformers(3) : topTiktokPerformers(3));
+  const platform = ITEM_PLATFORM_LABEL[kind];
+  // No LinkedIn analytics connection, so LinkedIn drafts go without past-performance hints.
+  const topPerformers =
+    kind === "youtube" ? await topYoutubePerformers(3) : kind === "tiktok" ? await topTiktokPerformers(3) : [];
 
   return callAi({
     platform,

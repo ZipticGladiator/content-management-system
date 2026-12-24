@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { mapTiktokClip, mapYoutubeVideo } from "@/lib/mappers";
+import { mapLinkedinPost, mapTiktokClip, mapYoutubeVideo } from "@/lib/mappers";
 import type { ItemKind } from "@/lib/types";
 import {
   ApiError,
@@ -25,7 +25,9 @@ async function loadItem(kind: ItemKind, id: string) {
   const item =
     kind === "youtube"
       ? await prisma.youtubeVideo.findFirst({ where: { id, deletedAt: null }, include }).then((v) => v && mapYoutubeVideo(v))
-      : await prisma.tiktokClip.findFirst({ where: { id, deletedAt: null }, include }).then((c) => c && mapTiktokClip(c));
+      : kind === "tiktok"
+        ? await prisma.tiktokClip.findFirst({ where: { id, deletedAt: null }, include }).then((c) => c && mapTiktokClip(c))
+        : await prisma.linkedinPost.findFirst({ where: { id, deletedAt: null }, include }).then((p) => p && mapLinkedinPost(p));
   if (!item) throw new ApiError(404, "Item not found");
   return item;
 }

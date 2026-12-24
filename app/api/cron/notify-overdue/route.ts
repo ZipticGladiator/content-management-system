@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
   const select = { id: true, title: true, dueDate: true } as const;
-  const [videos, clips] = await Promise.all([
+  const [videos, clips, posts] = await Promise.all([
     prisma.youtubeVideo.findMany({
       where: { deletedAt: null, dueDate: { lt: today }, status: { not: "PUBLISHED" } },
       select,
@@ -27,10 +27,16 @@ export async function GET(req: NextRequest) {
       select,
       orderBy: { dueDate: "asc" },
     }),
+    prisma.linkedinPost.findMany({
+      where: { deletedAt: null, dueDate: { lt: today }, status: { not: "POSTED" } },
+      select,
+      orderBy: { dueDate: "asc" },
+    }),
   ]);
   const overdue = [
     ...videos.map((v) => ({ ...v, kind: "youtube" as const })),
     ...clips.map((c) => ({ ...c, kind: "tiktok" as const })),
+    ...posts.map((p) => ({ ...p, kind: "linkedin" as const })),
   ];
 
   if (overdue.length === 1) {

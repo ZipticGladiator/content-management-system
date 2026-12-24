@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/pipeline";
 import { rand, timeAgo } from "@/lib/format";
 import type { ItemKind, TrashEntry } from "@/lib/types";
-import YouTubeIcon from "@/components/icons/YouTubeIcon";
-import TikTokIcon from "@/components/icons/TikTokIcon";
+import PlatformIcon from "@/components/icons/PlatformIcon";
+import { ITEM_PLATFORM_LABEL } from "@/lib/item-kinds";
 
 type Props = {
   items: TrashEntry[];
@@ -70,8 +70,8 @@ export default function TrashView({ items, onRestore, onPurge }: Props) {
                   <td>{item.title}</td>
                   <td className="cat">
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                      {item.kind === "youtube" ? <YouTubeIcon size={14} /> : <TikTokIcon size={14} />}
-                      {item.kind === "youtube" ? "YouTube" : "TikTok"}
+                      <PlatformIcon kind={item.kind} size={14} />
+                      {ITEM_PLATFORM_LABEL[item.kind]}
                     </span>
                   </td>
                   <td className="cat">{CATEGORY_LABELS[item.category]}</td>

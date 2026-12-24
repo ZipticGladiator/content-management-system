@@ -66,6 +66,15 @@ enum TiktokStatus {
   POSTED
 }
 
+enum LinkedinStatus {
+  IDEA
+  DRAFT
+  VISUALS
+  REVIEW
+  SCHEDULED
+  POSTED
+}
+
 enum ScriptStatus {
   DRAFT
   FINAL
@@ -74,12 +83,14 @@ enum ScriptStatus {
 enum InspirationPlatform {
   YOUTUBE
   TIKTOK
+  LINKEDIN
   OTHER
 }
 
 enum GoalPlatform {
   YOUTUBE
   TIKTOK
+  LINKEDIN
 }
 
 enum InspirationType {
@@ -141,6 +152,31 @@ model TiktokClip {
   @@index([deletedAt])
 }
 
+/// A LinkedIn post: same shape as a TiktokClip, its own stages. There's no
+/// LinkedIn API connection, so follower numbers come from goals' manual count.
+model LinkedinPost {
+  id          String         @id @default(cuid())
+  title       String
+  pitch       String         @default("")
+  category    Category       @default(EDUCATIONAL)
+  status      LinkedinStatus @default(IDEA)
+  dueDate     DateTime?
+  cost        Int            @default(0)
+  paid        Boolean        @default(false)
+  editor      String         @default("")
+  url         String         @default("")
+  notes       String         @default("")
+  deletedAt   DateTime?
+  script      Script?
+  comments    Comment[]
+  attachments Attachment[]
+  assets      Asset[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([deletedAt])
+}
+
 model Script {
   id     String       @id @default(cuid())
   body   String       @default("")
@@ -151,6 +187,9 @@ model Script {
 
   tiktokClipId String?     @unique
   tiktokClip   TiktokClip? @relation(fields: [tiktokClipId], references: [id], onDelete: Cascade)
+
+  linkedinPostId String?       @unique
+  linkedinPost   LinkedinPost? @relation(fields: [linkedinPostId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -168,10 +207,14 @@ model Comment {
   tiktokClipId String?     @map("tiktok_clip_id")
   tiktokClip   TiktokClip? @relation(fields: [tiktokClipId], references: [id], onDelete: Cascade)
 
+  linkedinPostId String?       @map("linkedin_post_id")
+  linkedinPost   LinkedinPost? @relation(fields: [linkedinPostId], references: [id], onDelete: Cascade)
+
   createdAt DateTime @default(now())
 
   @@index([youtubeVideoId])
   @@index([tiktokClipId])
+  @@index([linkedinPostId])
 }
 
 model YoutubeAuth {
@@ -208,10 +251,14 @@ model Attachment {
   tiktokClipId String?     @map("tiktok_clip_id")
   tiktokClip   TiktokClip? @relation(fields: [tiktokClipId], references: [id], onDelete: Cascade)
 
+  linkedinPostId String?       @map("linkedin_post_id")
+  linkedinPost   LinkedinPost? @relation(fields: [linkedinPostId], references: [id], onDelete: Cascade)
+
   createdAt DateTime @default(now())
 
   @@index([youtubeVideoId])
   @@index([tiktokClipId])
+  @@index([linkedinPostId])
 }
 
 model Inspiration {
@@ -288,9 +335,13 @@ model Asset {
   tiktokClipId String?     @map("tiktok_clip_id")
   tiktokClip   TiktokClip? @relation(fields: [tiktokClipId], references: [id], onDelete: SetNull)
 
+  linkedinPostId String?       @map("linkedin_post_id")
+  linkedinPost   LinkedinPost? @relation(fields: [linkedinPostId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([youtubeVideoId])
   @@index([tiktokClipId])
+  @@index([linkedinPostId])
 }

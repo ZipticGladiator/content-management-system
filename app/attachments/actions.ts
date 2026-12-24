@@ -4,18 +4,15 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { ATTACHMENTS_BUCKET, getSupabaseAdmin } from "@/lib/supabase-admin";
 import type { AttachmentEntry, ItemKind } from "@/lib/types";
+import { ITEM_PATH, itemLink } from "@/lib/item-kinds";
 
 function toEntry(row: { id: string; label: string; url: string; createdAt: Date }): AttachmentEntry {
   return { id: row.id, label: row.label, url: row.url, createdAt: row.createdAt.toISOString() };
 }
 
-function fkFor(kind: ItemKind, itemId: string) {
-  return kind === "youtube" ? { youtubeVideoId: itemId } : { tiktokClipId: itemId };
-}
-
 export async function getAttachments(kind: ItemKind, itemId: string): Promise<AttachmentEntry[]> {
   const rows = await prisma.attachment.findMany({
-    where: fkFor(kind, itemId),
+    where: itemLink(kind, itemId),
     orderBy: { createdAt: "asc" },
   });
   return rows.map(toEntry);
@@ -46,10 +43,10 @@ export async function uploadAttachment(
 
   const label = String(formData.get("label") || "").trim() || file.name;
   const row = await prisma.attachment.create({
-    data: { ...fkFor(kind, itemId), label, url: data.publicUrl },
+    data: { ...itemLink(kind, itemId), label, url: data.publicUrl },
   });
 
-  revalidatePath(kind === "youtube" ? "/youtube" : "/tiktok");
+  revalidatePath(ITEM_PATH[kind]);
   return toEntry(row);
 }
 
@@ -63,5 +60,5 @@ export async function deleteAttachment(kind: ItemKind, id: string): Promise<void
       await getSupabaseAdmin().storage.from(ATTACHMENTS_BUCKET).remove([marker]);
     }
   }
-  revalidatePath(kind === "youtube" ? "/youtube" : "/tiktok");
+  revalidatePath(ITEM_PATH[kind]);
 }

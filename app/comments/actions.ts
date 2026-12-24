@@ -6,6 +6,7 @@ import { notifyNewComment } from "@/lib/push";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import type { CommentEntry, ItemKind } from "@/lib/types";
+import { ITEM_PATH, itemLink } from "@/lib/item-kinds";
 
 function toEntry(row: {
   id: string;
@@ -23,13 +24,9 @@ function toEntry(row: {
   };
 }
 
-function fkFor(kind: ItemKind, itemId: string) {
-  return kind === "youtube" ? { youtubeVideoId: itemId } : { tiktokClipId: itemId };
-}
-
 export async function getComments(kind: ItemKind, itemId: string): Promise<CommentEntry[]> {
   const rows = await prisma.comment.findMany({
-    where: fkFor(kind, itemId),
+    where: itemLink(kind, itemId),
     orderBy: { createdAt: "asc" },
   });
   return rows.map(toEntry);
@@ -40,9 +37,9 @@ export async function addComment(kind: ItemKind, itemId: string, body: string): 
   const cleanAuthor = user?.name || "Anonymous";
   const cleanBody = body.trim();
   const row = await prisma.comment.create({
-    data: { ...fkFor(kind, itemId), author: cleanAuthor, body: cleanBody },
+    data: { ...itemLink(kind, itemId), author: cleanAuthor, body: cleanBody },
   });
-  revalidatePath(kind === "youtube" ? "/youtube" : "/tiktok");
+  revalidatePath(ITEM_PATH[kind]);
   after(() => notifyNewComment({ kind, itemId, author: cleanAuthor, body: cleanBody, authorUserId: user?.uid }));
   return toEntry(row);
 }
@@ -50,11 +47,11 @@ export async function addComment(kind: ItemKind, itemId: string, body: string): 
 /** Logs an automatic system entry (e.g. a status change) into the same thread as regular comments. */
 export async function addSystemComment(kind: ItemKind, itemId: string, body: string): Promise<void> {
   await prisma.comment.create({
-    data: { ...fkFor(kind, itemId), author: "Activity", body, isSystem: true },
+    data: { ...itemLink(kind, itemId), author: "Activity", body, isSystem: true },
   });
 }
 
 export async function deleteComment(kind: ItemKind, id: string): Promise<void> {
   await prisma.comment.delete({ where: { id } });
-  revalidatePath(kind === "youtube" ? "/youtube" : "/tiktok");
+  revalidatePath(ITEM_PATH[kind]);
 }

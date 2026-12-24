@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import YouTubeIcon from "@/components/icons/YouTubeIcon";
 import TikTokIcon from "@/components/icons/TikTokIcon";
+import LinkedInIcon from "@/components/icons/LinkedInIcon";
 import DocumentIcon from "@/components/icons/DocumentIcon";
 import CommentIcon from "@/components/icons/CommentIcon";
 import CheckIcon from "@/components/icons/CheckIcon";
@@ -23,7 +24,7 @@ type Step = { title: string; body: string; icon: ReactNode };
 const STEPS: Step[] = [
   {
     title: "Welcome to the CMS!",
-    body: "This is where we'll manage our content projects — every video idea, script, and update for the cybersecurity brand, from first spark to published post, across YouTube and TikTok.",
+    body: "This is where we'll manage our content projects — every video idea, script, and update for the cybersecurity brand, from first spark to published post, across YouTube, TikTok and LinkedIn.",
     icon: <CompassIcon size={32} />,
   },
   {
@@ -35,6 +36,11 @@ const STEPS: Step[] = [
     title: "The TikTok pipeline",
     body: "TikTok clips get their own faster-moving board — Idea, Script, Film, Edit, Posted — kept separate from YouTube since shorts move at a different speed.",
     icon: <TikTokIcon size={32} />,
+  },
+  {
+    title: "The LinkedIn pipeline",
+    body: "LinkedIn posts have a board of their own — Idea, Drafting, Visuals, Review, Scheduled, Posted — for written posts, carousels and articles. There's no LinkedIn connection, so track followers by hand with a LinkedIn goal on the Inspiration page.",
+    icon: <LinkedInIcon size={32} />,
   },
   {
     title: "Scripts workspace",
