@@ -12,14 +12,16 @@ export const GET = handle(async (req: NextRequest) => {
   const where = { deletedAt: null, dueDate: { gte: start, lt: end } };
   const select = { id: true, title: true, dueDate: true, status: true } as const;
 
-  const [videos, clips] = await Promise.all([
+  const [videos, clips, posts] = await Promise.all([
     prisma.youtubeVideo.findMany({ where, select }),
     prisma.tiktokClip.findMany({ where, select }),
+    prisma.linkedinPost.findMany({ where, select }),
   ]);
 
   const items = [
     ...videos.map((v) => ({ ...v, kind: "youtube" as const })),
     ...clips.map((c) => ({ ...c, kind: "tiktok" as const })),
+    ...posts.map((p) => ({ ...p, kind: "linkedin" as const })),
   ]
     .map((i) => ({ id: i.id, kind: i.kind, title: i.title, status: i.status, date: i.dueDate!.toISOString().slice(0, 10) }))
     .sort((a, b) => a.date.localeCompare(b.date));

@@ -5,6 +5,7 @@ import { notifyNewComment } from "@/lib/push";
 import { prisma } from "@/lib/prisma";
 import { deleteComment, getComments } from "@/app/comments/actions";
 import { ApiError, assertItem, handle, parseKind, readJson, requireUser } from "@/lib/mobile-api";
+import { itemLink } from "@/lib/item-kinds";
 
 type Ctx = RouteContext<"/api/mobile/items/[kind]/[id]/comments">;
 
@@ -27,7 +28,7 @@ export const POST = handle(async (req: NextRequest, ctx: Ctx) => {
 
   const row = await prisma.comment.create({
     data: {
-      ...(kind === "youtube" ? { youtubeVideoId: id } : { tiktokClipId: id }),
+      ...itemLink(kind, id),
       author: user.name || "Anonymous",
       body: clean,
     },

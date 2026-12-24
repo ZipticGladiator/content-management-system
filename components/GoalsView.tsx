@@ -8,6 +8,7 @@ import GoalDialog from "@/components/GoalDialog";
 import Sparkline from "@/components/Sparkline";
 import YouTubeIcon from "@/components/icons/YouTubeIcon";
 import TikTokIcon from "@/components/icons/TikTokIcon";
+import LinkedInIcon from "@/components/icons/LinkedInIcon";
 import type { GoalInput } from "@/app/goals/actions";
 
 type Props = {
@@ -18,7 +19,9 @@ type Props = {
 };
 
 function platformIcon(platform: GoalEntry["platform"]) {
-  return platform === "YOUTUBE" ? <YouTubeIcon size={18} /> : <TikTokIcon size={18} />;
+  if (platform === "YOUTUBE") return <YouTubeIcon size={18} />;
+  if (platform === "TIKTOK") return <TikTokIcon size={18} />;
+  return <LinkedInIcon size={18} />;
 }
 
 function daysLeft(deadline: string | null): string | null {

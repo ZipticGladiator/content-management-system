@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import type { ItemKind } from "@/lib/types";
 
 export type EditorInput = {
   name: string;
@@ -30,17 +31,17 @@ export async function deleteEditor(id: string) {
   revalidatePath("/finance");
 }
 
-export async function markItemsPaid(items: { id: string; kind: "youtube" | "tiktok" }[]) {
+export async function markItemsPaid(items: { id: string; kind: ItemKind }[]) {
   // Sequential on purpose: concurrent calls to the same bound server action
   // reference (via Promise.all) were observed to silently drop all but one.
   for (const item of items) {
-    if (item.kind === "youtube") {
-      await prisma.youtubeVideo.update({ where: { id: item.id }, data: { paid: true } });
-    } else {
-      await prisma.tiktokClip.update({ where: { id: item.id }, data: { paid: true } });
-    }
+    const args = { where: { id: item.id }, data: { paid: true } };
+    if (item.kind === "youtube") await prisma.youtubeVideo.update(args);
+    else if (item.kind === "tiktok") await prisma.tiktokClip.update(args);
+    else await prisma.linkedinPost.update(args);
   }
   revalidatePath("/finance");
   revalidatePath("/youtube");
   revalidatePath("/tiktok");
+  revalidatePath("/linkedin");
 }

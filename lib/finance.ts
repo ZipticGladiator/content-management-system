@@ -1,3 +1,5 @@
+import type { ItemKind } from "@/lib/types";
+
 export type EditorEntry = {
   id: string;
   name: string;
@@ -13,7 +15,7 @@ export type EditorEntry = {
 
 export type UnpaidItem = {
   id: string;
-  kind: "youtube" | "tiktok";
+  kind: ItemKind;
   title: string;
   cost: number;
 };
@@ -40,5 +42,6 @@ export type FinanceSummary = {
   totalOutstanding: number;
   youtube: PlatformSpend;
   tiktok: PlatformSpend;
+  linkedin: PlatformSpend;
   byEditor: EditorSpend[];
 };

@@ -1,9 +1,11 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { kindOfRow } from "@/lib/item-kinds";
+import type { ItemKind } from "@/lib/types";
 
 export type NotificationEntry = {
   id: string;
-  kind: "youtube" | "tiktok";
+  kind: ItemKind;
   itemId: string;
   itemTitle: string;
   type: "overdue" | "comment";
@@ -18,13 +20,18 @@ export async function getNotifications(): Promise<NotificationEntry[]> {
   today.setHours(0, 0, 0, 0);
   const since = new Date(Date.now() - RECENT_HOURS * 3600 * 1000);
 
-  const [overdueVideos, overdueClips, recentComments] = await Promise.all([
+  const [overdueVideos, overdueClips, overduePosts, recentComments] = await Promise.all([
     prisma.youtubeVideo.findMany({
       where: { deletedAt: null, dueDate: { lt: today }, status: { not: "PUBLISHED" } },
       select: { id: true, title: true, dueDate: true },
       orderBy: { dueDate: "asc" },
     }),
     prisma.tiktokClip.findMany({
+      where: { deletedAt: null, dueDate: { lt: today }, status: { not: "POSTED" } },
+      select: { id: true, title: true, dueDate: true },
+      orderBy: { dueDate: "asc" },
+    }),
+    prisma.linkedinPost.findMany({
       where: { deletedAt: null, dueDate: { lt: today }, status: { not: "POSTED" } },
       select: { id: true, title: true, dueDate: true },
       orderBy: { dueDate: "asc" },
@@ -36,6 +43,7 @@ export async function getNotifications(): Promise<NotificationEntry[]> {
         OR: [
           { youtubeVideoId: { not: null }, youtubeVideo: { deletedAt: null } },
           { tiktokClipId: { not: null }, tiktokClip: { deletedAt: null } },
+          { linkedinPostId: { not: null }, linkedinPost: { deletedAt: null } },
         ],
       },
       select: {
@@ -45,8 +53,10 @@ export async function getNotifications(): Promise<NotificationEntry[]> {
         createdAt: true,
         youtubeVideoId: true,
         tiktokClipId: true,
+        linkedinPostId: true,
         youtubeVideo: { select: { title: true } },
         tiktokClip: { select: { title: true } },
+        linkedinPost: { select: { title: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 20,
@@ -77,10 +87,21 @@ export async function getNotifications(): Promise<NotificationEntry[]> {
       at: c.dueDate!.toISOString(),
     });
   }
+  for (const p of overduePosts) {
+    entries.push({
+      id: `overdue-li-${p.id}`,
+      kind: "linkedin",
+      itemId: p.id,
+      itemTitle: p.title,
+      type: "overdue",
+      message: `Overdue since ${p.dueDate!.toISOString().slice(0, 10)}`,
+      at: p.dueDate!.toISOString(),
+    });
+  }
   for (const c of recentComments) {
-    const kind: "youtube" | "tiktok" = c.youtubeVideoId ? "youtube" : "tiktok";
-    const itemTitle = c.youtubeVideo?.title ?? c.tiktokClip?.title ?? "Untitled";
-    const itemId = c.youtubeVideoId ?? c.tiktokClipId ?? "";
+    const kind = kindOfRow(c) ?? "youtube";
+    const itemTitle = c.youtubeVideo?.title ?? c.tiktokClip?.title ?? c.linkedinPost?.title ?? "Untitled";
+    const itemId = c.youtubeVideoId ?? c.tiktokClipId ?? c.linkedinPostId ?? "";
     entries.push({
       id: `comment-${c.id}`,
       kind,
